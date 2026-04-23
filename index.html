@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Académico — Colegio San José</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Sans:wght@400;500;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --azul: #1a56db; --azul-light: #e8f0fe; --verde: #057a55; --verde-light: #def7ec;
+    --naranja: #c2410c; --naranja-light: #fff7ed; --morado: #6c2bd9; --morado-light: #f5f3ff;
+    --gris: #f8fafc; --borde: #e2e8f0; --texto: #0f172a; --muted: #64748b;
+    --card: #ffffff; --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+  }
+  body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: var(--texto); min-height: 100vh; }
+  /* Header */
+  .header { background: linear-gradient(135deg, #1e3a8a 0%, #1a56db 60%, #2563eb 100%); color: white; padding: 28px 32px 24px; }
+  .header-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .header h1 { font-family: 'DM Sans', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .header p { font-size: 13px; opacity: .8; margin-top: 3px; }
+  .badge { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 4px 12px; font-size: 12px; font-weight: 500; }
+  /* Filtros */
+  .filters-bar { background: white; border-bottom: 1px solid var(--borde); padding: 12px 32px; }
+  .filters-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .filters-inner label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  select { font-size: 13px; font-family: 'Inter', sans-serif; padding: 7px 32px 7px 12px; border: 1px solid var(--borde); border-radius: 8px; background: var(--gris); color: var(--texto); appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%2364748b' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; cursor: pointer; transition: border-color .15s; }
+  select:hover { border-color: var(--azul); }
+  .filter-sep { width: 1px; height: 24px; background: var(--borde); }
+  /* Main */
+  .main { max-width: 1200px; margin: 0 auto; padding: 24px 32px 40px; }
+  /* KPI Cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 20px 22px; box-shadow: var(--shadow); border: 1px solid var(--borde); position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 12px 12px 0 0; }
+  .kpi.azul::before { background: var(--azul); }
+  .kpi.verde::before { background: var(--verde); }
+  .kpi.naranja::before { background: #f59e0b; }
+  .kpi.morado::before { background: var(--morado); }
+  .kpi-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 12px; }
+  .kpi.azul .kpi-icon { background: var(--azul-light); }
+  .kpi.verde .kpi-icon { background: var(--verde-light); }
+  .kpi.naranja .kpi-icon { background: #fffbeb; }
+  .kpi.morado .kpi-icon { background: var(--morado-light); }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 6px; }
+  .kpi-val { font-family: 'DM Sans', sans-serif; font-size: 30px; font-weight: 700; line-height: 1; color: var(--texto); }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  /* Charts grid */
+  .charts-row { display: grid; gap: 16px; margin-bottom: 16px; }
+  .row-2 { grid-template-columns: 1fr 1fr; }
+  .row-3 { grid-template-columns: 1.2fr 1fr 1fr; }
+  .row-1 { grid-template-columns: 1fr; }
+  .chart-card { background: var(--card); border-radius: 12px; padding: 20px 22px; box-shadow: var(--shadow); border: 1px solid var(--borde); }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--texto); margin-bottom: 4px; }
+  .chart-sub { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+  .chart-wrap { position: relative; }
+  /* Leyenda custom */
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .legend span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  /* Tabla docentes */
+  .docentes-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .docentes-table th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 0 8px 10px; text-align: left; border-bottom: 1px solid var(--borde); }
+  .docentes-table td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; color: var(--texto); }
+  .docentes-table tr:last-child td { border-bottom: none; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+  .pill-verde { background: var(--verde-light); color: var(--verde); }
+  .pill-azul { background: var(--azul-light); color: var(--azul); }
+  .rank { width: 22px; height: 22px; border-radius: 50%; background: var(--gris); border: 1px solid var(--borde); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: var(--muted); }
+  .rank.gold { background: #fef9c3; border-color: #fbbf24; color: #92400e; }
+  .rank.silver { background: #f1f5f9; border-color: #94a3b8; color: #475569; }
+  .rank.bronze { background: #fff7ed; border-color: #fb923c; color: #9a3412; }
+  /* Footer */
+  .footer { text-align: center; padding: 20px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--borde); background: white; }
+  @media (max-width: 768px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .row-2, .row-3 { grid-template-columns: 1fr; }
+    .main { padding: 16px; }
+    .filters-bar { padding: 10px 16px; }
+    .header { padding: 20px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <h1>📊 Dashboard Académico — Colegio San José</h1>
+      <p>Gestión y seguimiento del rendimiento estudiantil · 100,000 registros</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="badge">2024 – 2025</span>
+      <span class="badge">Grados 6° – 11°</span>
+      <span class="badge">6 Materias</span>
+    </div>
+  </div>
+</div>
+
+<div class="filters-bar">
+  <div class="filters-inner">
+    <label>Filtrar por</label>
+    <select id="filtroAno" onchange="actualizar()">
+      <option value="todos">Todos los años</option>
+      <option value="2024">2024</option>
+      <option value="2025">2025</option>
+    </select>
+    <div class="filter-sep"></div>
+    <select id="filtroGrado" onchange="actualizar()">
+      <option value="todos">Todos los grados</option>
+      <option value="6">Grado 6°</option>
+      <option value="7">Grado 7°</option>
+      <option value="8">Grado 8°</option>
+      <option value="9">Grado 9°</option>
+      <option value="10">Grado 10°</option>
+      <option value="11">Grado 11°</option>
+    </select>
+    <span id="estado-filtro" style="font-size:12px;color:var(--azul);font-weight:500;margin-left:4px;"></span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi azul">
+      <div class="kpi-icon">📚</div>
+      <div class="kpi-label">Total registros</div>
+      <div class="kpi-val" id="kpi-total">100,000</div>
+      <div class="kpi-sub" id="kpi-total-sub">2024 + 2025</div>
+    </div>
+    <div class="kpi verde">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-label">Tasa de aprobación</div>
+      <div class="kpi-val" id="kpi-tasa">50.0%</div>
+      <div class="kpi-sub" id="kpi-aprobados">50,047 aprobados</div>
+    </div>
+    <div class="kpi naranja">
+      <div class="kpi-icon">📝</div>
+      <div class="kpi-label">Nota promedio</div>
+      <div class="kpi-val" id="kpi-nota">3.00</div>
+      <div class="kpi-sub">Escala 1.0 – 5.0</div>
+    </div>
+    <div class="kpi morado">
+      <div class="kpi-icon">🏫</div>
+      <div class="kpi-label">Asistencia promedio</div>
+      <div class="kpi-val" id="kpi-asist">85.0%</div>
+      <div class="kpi-sub">Sobre el total de clases</div>
+    </div>
+  </div>
+
+  <!-- Fila 1: aprobación por materia + nota por grado -->
+  <div class="charts-row row-2">
+    <div class="chart-card">
+      <div class="chart-title">Tasa de aprobación por materia</div>
+      <div class="chart-sub">Porcentaje de estudiantes aprobados · escala 48–52%</div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:#1a56db"></span>% aprobación</span>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="c-materia-tasa" role="img" aria-label="Tasa aprobacion por materia"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Nota promedio por grado</div>
+      <div class="chart-sub">Promedio de calificaciones · escala 2.95–3.05</div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:#057a55"></span>Nota promedio</span>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="c-grado-nota" role="img" aria-label="Nota promedio por grado"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Fila 2: evolución + dona -->
+  <div class="charts-row row-2">
+    <div class="chart-card">
+      <div class="chart-title">Evolución trimestral</div>
+      <div class="chart-sub">Nota promedio y tasa de aprobación por período</div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:#1a56db"></span>Nota prom.</span>
+        <span><span class="leg-dot" style="background:#f59e0b;border-radius:50%"></span>Aprobación %</span>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="c-periodo" role="img" aria-label="Evolucion trimestral"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Aprobados vs Reprobados</div>
+      <div class="chart-sub">Distribución del estado académico general</div>
+      <div class="chart-wrap" style="height:220px"><canvas id="c-dona" role="img" aria-label="Aprobados vs reprobados"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Fila 3: distribución notas + docentes -->
+  <div class="charts-row row-2">
+    <div class="chart-card">
+      <div class="chart-title">Distribución de notas obtenidas</div>
+      <div class="chart-sub">Cantidad de registros por rango de calificación</div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:#6c2bd9"></span>Nº estudiantes por rango</span>
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="c-dist" role="img" aria-label="Distribucion de notas"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top 8 docentes por aprobación</div>
+      <div class="chart-sub">Ordenados por mayor tasa de aprobación de sus estudiantes</div>
+      <div style="overflow-y:auto;max-height:235px;">
+        <table class="docentes-table" id="tabla-docentes">
+          <thead><tr><th>#</th><th>Docente</th><th>Aprobación</th><th>Nota prom.</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fila 4: asistencia por materia -->
+  <div class="charts-row row-1">
+    <div class="chart-card">
+      <div class="chart-title">Asistencia promedio por materia</div>
+      <div class="chart-sub">Porcentaje de asistencia · escala 84–86%</div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:#6c2bd9"></span>Asistencia %</span>
+      </div>
+      <div class="chart-wrap" style="height:160px"><canvas id="c-asist" role="img" aria-label="Asistencia por materia"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">&copy;Desarrollado por Alejandro Villoria. Todos los derechos reservados.</div>
+
+<script>
+const DATOS = {"todos": {"todos": {"total": 100000, "aprobados": 50047, "tasa": 50.0, "nota": 3.0, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.2, 49.4, 50.3, 50.4, 50.2, 49.8], "mat_nota": [3.0, 2.99, 3.0, 3.0, 3.01, 3.0], "mat_asist": [84.9, 85.0, 84.9, 84.9, 85.1, 85.0], "grados": ["G6", "G7", "G8", "G9", "G10", "G11"], "grad_nota": [3.0, 3.0, 3.0, 3.01, 3.0, 2.99], "grad_tasa": [50.4, 49.8, 50.2, 50.5, 49.9, 49.5], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.0, 2.99, 3.01, 2.99], "per_tasa": [50.2, 49.7, 50.6, 49.7], "doc_nombres": ["Elpidio Barón", "Milagros Saez Plana", "Marisol Llorens-Peña", "Gracia del Ropero", "Montserrat Yáñez Escobar", "Régulo Giralt", "Primitivo Llano Guardiola", "Prudencio Marco Milla"], "doc_tasa": [51.5, 51.5, 51.4, 51.2, 51.0, 51.0, 50.8, 50.7], "doc_nota": [3.05, 3.03, 3.05, 3.02, 3.03, 3.03, 3.02, 3.02], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [12273, 12717, 12543, 12420, 12397, 12483, 12548, 12619]}, "6": {"total": 16663, "aprobados": 8401, "tasa": 50.4, "nota": 3.0, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [49.8, 50.3, 50.6, 49.5, 51.4, 50.9], "mat_nota": [2.99, 3.01, 3.0, 2.98, 3.03, 3.01], "mat_asist": [84.9, 85.1, 84.9, 84.9, 85.2, 85.0], "grados": ["G6"], "grad_nota": [3.0], "grad_tasa": [50.4], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.02, 2.98, 3.03, 2.99], "per_tasa": [51.1, 49.9, 51.2, 49.5], "doc_nombres": ["Eloy López Jódar", "Nadia Corral Villalonga", "Montserrat Yáñez Escobar", "Elpidio Barón", "Régulo Giralt", "Nicolás Vallejo-Alcántara", "Teodosio Linares Marín", "Pía Carmona Boix"], "doc_tasa": [57.6, 53.5, 53.4, 53.3, 53.1, 53.0, 52.7, 52.6], "doc_nota": [3.22, 3.07, 3.07, 3.07, 3.04, 3.07, 3.02, 3.02], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [2037, 2099, 2091, 2035, 2125, 2053, 2138, 2085]}, "7": {"total": 16886, "aprobados": 8408, "tasa": 49.8, "nota": 3.0, "asist": 84.8, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.7, 48.5, 49.4, 49.9, 50.9, 49.4], "mat_nota": [3.01, 2.99, 2.99, 3.0, 3.01, 3.0], "mat_asist": [84.6, 85.0, 84.8, 84.8, 85.0, 84.8], "grados": ["G7"], "grad_nota": [3.0], "grad_tasa": [49.8], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.0, 3.0, 3.01, 3.0], "per_tasa": [50.1, 50.2, 49.7, 49.2], "doc_nombres": ["Etelvina Melero", "Carmelita Herrero Olivé", "Elpidio Barón", "Marisol Llorens-Peña", "Jose Carlos Adelardo Hidalgo Riera", "Teodosio Linares Marín", "Gracia del Ropero", "Mamen Débora Anaya Salmerón"], "doc_tasa": [54.5, 53.7, 53.6, 53.0, 52.6, 52.5, 51.7, 51.6], "doc_nota": [3.07, 3.09, 3.06, 3.09, 3.01, 3.02, 3.02, 3.09], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [2102, 2124, 2122, 2130, 2070, 2049, 2090, 2199]}, "8": {"total": 16729, "aprobados": 8392, "tasa": 50.2, "nota": 3.0, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.1, 50.0, 50.8, 51.1, 48.6, 50.3], "mat_nota": [2.99, 2.99, 3.01, 3.01, 2.99, 3.02], "mat_asist": [85.1, 84.9, 85.1, 84.9, 85.1, 84.9], "grados": ["G8"], "grad_nota": [3.0], "grad_tasa": [50.2], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.99, 2.99, 3.04, 2.99], "per_tasa": [49.5, 49.5, 51.9, 49.7], "doc_nombres": ["Teodosio Linares Marín", "Rafaela Campos Aguirre", "Nicolás Vallejo-Alcántara", "Paca Muro", "Pepito de Pombo", "Rodolfo Lerma Cáceres", "Régulo Giralt", "Albert del Gracia"], "doc_tasa": [54.6, 53.8, 53.6, 53.2, 52.6, 52.6, 52.5, 52.2], "doc_nota": [3.08, 3.11, 3.04, 3.05, 3.04, 3.01, 3.1, 3.06], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [2064, 2079, 2104, 2090, 2080, 2125, 2099, 2088]}, "9": {"total": 16575, "aprobados": 8374, "tasa": 50.5, "nota": 3.01, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.6, 49.0, 52.2, 51.2, 50.0, 50.2], "mat_nota": [3.0, 2.98, 3.03, 3.02, 2.99, 3.01], "mat_asist": [84.9, 85.1, 84.9, 84.8, 85.2, 85.2], "grados": ["G9"], "grad_nota": [3.01], "grad_tasa": [50.5], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.02, 2.98, 3.02, 3.0], "per_tasa": [51.0, 50.2, 50.7, 50.1], "doc_nombres": ["Gonzalo Alemany Beltran", "Montserrat Yáñez Escobar", "Rodolfo Amador Maza", "Melania Clemente Pizarro", "Rafaela Campos Aguirre", "Custodio Aragonés Galindo", "Milagros Saez Plana", "Nazaret Puga Nebot"], "doc_tasa": [54.5, 54.4, 54.0, 53.2, 52.4, 52.3, 52.3, 52.0], "doc_nota": [3.1, 3.11, 3.06, 3.06, 3.05, 3.08, 3.04, 3.02], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [2000, 2094, 2070, 2037, 2090, 2084, 2100, 2100]}, "10": {"total": 16624, "aprobados": 8298, "tasa": 49.9, "nota": 3.0, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [49.9, 49.4, 48.8, 50.9, 51.1, 49.4], "mat_nota": [3.0, 3.0, 2.97, 3.01, 3.02, 2.98], "mat_asist": [85.0, 85.2, 84.8, 84.8, 85.1, 84.9], "grados": ["G10"], "grad_nota": [3.0], "grad_tasa": [49.9], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.99, 3.01, 3.0, 2.99], "per_tasa": [49.8, 49.7, 50.3, 49.9], "doc_nombres": ["Lola de Hervás", "Primitivo Llano Guardiola", "Marisol Llorens-Peña", "Rodolfo Amador Maza", "Gisela Cañas Alegria", "Rodolfo Lerma Cáceres", "Elpidio Barón", "Carmelita Herrero Olivé"], "doc_tasa": [56.1, 54.4, 54.2, 54.1, 54.0, 53.7, 52.4, 52.4], "doc_nota": [3.08, 3.13, 3.12, 3.03, 3.05, 3.07, 3.05, 3.04], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [2039, 2160, 2057, 2070, 2012, 2107, 2106, 2073]}, "11": {"total": 16523, "aprobados": 8174, "tasa": 49.5, "nota": 2.99, "asist": 85.1, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.0, 49.4, 49.8, 49.4, 49.3, 48.9], "mat_nota": [2.99, 2.99, 2.98, 2.98, 2.99, 2.98], "mat_asist": [85.0, 84.9, 85.1, 84.9, 85.2, 85.4], "grados": ["G11"], "grad_nota": [2.99], "grad_tasa": [49.5], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.98, 2.98, 2.99, 3.0], "per_tasa": [49.4, 48.8, 49.6, 50.1], "doc_nombres": ["Milagros Saez Plana", "Montserrat Yáñez Escobar", "Vasco Pou Campo", "Isaura Calvet Pinilla", "Rafaela Campos Aguirre", "Lara de Parejo", "Melania Clemente Pizarro", "Prudencio Marco Milla"], "doc_tasa": [54.2, 53.4, 52.9, 52.8, 52.7, 52.0, 52.0, 51.8], "doc_nota": [3.08, 3.06, 3.07, 3.02, 3.01, 3.04, 3.0, 3.04], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [2031, 2161, 2099, 2058, 2020, 2065, 2015, 2074]}}, "2024": {"todos": {"total": 50000, "aprobados": 25093, "tasa": 50.2, "nota": 3.01, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.6, 49.1, 50.8, 50.1, 50.3, 50.2], "mat_nota": [3.01, 2.99, 3.02, 2.99, 3.01, 3.01], "mat_asist": [84.8, 85.0, 85.0, 84.8, 85.2, 85.1], "grados": ["G6", "G7", "G8", "G9", "G10", "G11"], "grad_nota": [3.03, 2.99, 3.0, 3.02, 3.0, 3.0], "grad_tasa": [51.4, 49.3, 50.0, 50.6, 49.9, 49.9], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.01, 2.98, 3.02, 3.0], "per_tasa": [50.4, 49.5, 50.8, 50.1], "doc_nombres": ["Elpidio Barón", "Milagros Saez Plana", "Montserrat Yáñez Escobar", "Régulo Giralt", "Primitivo Llano Guardiola", "Nicolás Vallejo-Alcántara", "Teodosio Linares Marín", "Simón Pardo Río"], "doc_tasa": [51.5, 51.5, 51.0, 51.0, 50.8, 50.7, 50.4, 50.4], "doc_nota": [3.05, 3.03, 3.03, 3.03, 3.02, 3.0, 3.0, 3.01], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [6105, 6311, 6236, 6255, 6109, 6341, 6302, 6341]}, "6": {"total": 8304, "aprobados": 4268, "tasa": 51.4, "nota": 3.03, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [51.8, 50.2, 53.3, 48.4, 52.1, 52.8], "mat_nota": [3.03, 3.01, 3.08, 2.95, 3.03, 3.06], "mat_asist": [84.7, 85.0, 85.1, 85.1, 85.3, 85.1], "grados": ["G6"], "grad_nota": [3.03], "grad_tasa": [51.4], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.05, 2.99, 3.06, 3.01], "per_tasa": [52.4, 50.4, 52.5, 50.4], "doc_nombres": ["Eloy López Jódar", "Montserrat Yáñez Escobar", "Elpidio Barón", "Régulo Giralt", "Nicolás Vallejo-Alcántara", "Teodosio Linares Marín", "Pía Carmona Boix", "Renata Fonseca Barrena"], "doc_tasa": [57.6, 53.4, 53.3, 53.1, 53.0, 52.7, 52.6, 52.4], "doc_nota": [3.22, 3.07, 3.07, 3.04, 3.07, 3.02, 3.02, 3.03], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [976, 1041, 1016, 1003, 1064, 1061, 1103, 1040]}, "7": {"total": 8358, "aprobados": 4117, "tasa": 49.3, "nota": 2.99, "asist": 84.8, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [51.3, 47.4, 48.3, 48.7, 51.2, 48.7], "mat_nota": [3.0, 2.98, 2.98, 2.96, 3.02, 2.99], "mat_asist": [84.2, 84.8, 85.1, 84.9, 84.8, 84.7], "grados": ["G7"], "grad_nota": [2.99], "grad_tasa": [49.3], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.98, 2.99, 2.99, 2.99], "per_tasa": [49.6, 49.4, 48.6, 49.5], "doc_nombres": ["Elpidio Barón", "Teodosio Linares Marín", "Mamen Débora Anaya Salmerón", "Gonzalo Alemany Beltran", "Juliana Infante Talavera", "Régulo Giralt", "Milagros Saez Plana", "Gisela Cañas Alegria"], "doc_tasa": [53.6, 52.5, 51.6, 51.5, 51.0, 51.0, 50.8, 50.6], "doc_nota": [3.06, 3.02, 3.09, 3.03, 2.98, 3.01, 3.02, 3.02], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1091, 1045, 1054, 1051, 989, 1031, 1020, 1077]}, "8": {"total": 8425, "aprobados": 4215, "tasa": 50.0, "nota": 3.0, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [49.4, 49.9, 50.9, 52.9, 48.4, 48.7], "mat_nota": [2.99, 2.99, 3.03, 3.04, 2.98, 2.98], "mat_asist": [85.1, 84.9, 85.4, 84.5, 85.2, 85.2], "grados": ["G8"], "grad_nota": [3.0], "grad_tasa": [50.0], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.01, 2.96, 3.04, 2.99], "per_tasa": [50.5, 48.5, 51.6, 49.5], "doc_nombres": ["Teodosio Linares Marín", "Nicolás Vallejo-Alcántara", "Régulo Giralt", "Eloy López Jódar", "Primitivo Llano Guardiola", "Lola de Hervás", "Claudia Emiliana Lluch Salvà", "Isaura Calvet Pinilla"], "doc_tasa": [54.6, 53.6, 52.5, 52.0, 52.0, 51.6, 51.6, 51.1], "doc_nota": [3.08, 3.04, 3.1, 3.04, 3.02, 3.06, 3.05, 3.02], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1041, 1030, 1060, 1079, 1035, 1078, 1039, 1063]}, "9": {"total": 8327, "aprobados": 4214, "tasa": 50.6, "nota": 3.02, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.8, 48.7, 52.2, 50.9, 50.2, 50.9], "mat_nota": [3.02, 2.97, 3.04, 3.02, 3.02, 3.04], "mat_asist": [84.9, 85.1, 84.9, 84.8, 85.2, 85.1], "grados": ["G9"], "grad_nota": [3.02], "grad_tasa": [50.6], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.03, 3.01, 3.02, 3.01], "per_tasa": [50.5, 51.3, 50.5, 50.1], "doc_nombres": ["Gonzalo Alemany Beltran", "Montserrat Yáñez Escobar", "Melania Clemente Pizarro", "Milagros Saez Plana", "Nicolás Vallejo-Alcántara", "Primitivo Llano Guardiola", "Renata Fonseca Barrena", "Simón Pardo Río"], "doc_tasa": [54.5, 54.4, 53.2, 52.3, 51.6, 51.6, 51.6, 51.4], "doc_nota": [3.1, 3.11, 3.06, 3.04, 2.99, 3.07, 3.06, 3.06], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [993, 1037, 1064, 1019, 1011, 1067, 1043, 1093]}, "10": {"total": 8271, "aprobados": 4127, "tasa": 49.9, "nota": 3.0, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.3, 47.9, 49.7, 50.0, 50.7, 50.7], "mat_nota": [3.03, 2.97, 2.99, 3.0, 3.01, 3.02], "mat_asist": [85.0, 85.0, 84.7, 84.8, 85.5, 84.9], "grados": ["G10"], "grad_nota": [3.0], "grad_tasa": [49.9], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.0, 2.98, 3.03, 3.0], "per_tasa": [49.5, 48.8, 51.6, 49.8], "doc_nombres": ["Lola de Hervás", "Primitivo Llano Guardiola", "Gisela Cañas Alegria", "Elpidio Barón", "Renata Fonseca Barrena", "Nicolás Vallejo-Alcántara", "Simón Pardo Río", "Claudia Emiliana Lluch Salvà"], "doc_tasa": [56.1, 54.4, 54.0, 52.4, 51.3, 50.9, 50.6, 50.5], "doc_nota": [3.08, 3.13, 3.05, 3.05, 2.97, 2.99, 2.98, 3.03], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1005, 1073, 1007, 1059, 960, 1073, 1081, 1013]}, "11": {"total": 8315, "aprobados": 4152, "tasa": 49.9, "nota": 3.0, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.2, 50.4, 50.4, 50.0, 49.3, 49.2], "mat_nota": [3.0, 3.02, 3.0, 3.0, 2.99, 2.98], "mat_asist": [85.1, 85.0, 85.0, 84.7, 85.1, 85.3], "grados": ["G11"], "grad_nota": [3.0], "grad_tasa": [49.9], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.01, 2.97, 3.0, 3.02], "per_tasa": [49.9, 48.4, 50.2, 51.2], "doc_nombres": ["Milagros Saez Plana", "Montserrat Yáñez Escobar", "Isaura Calvet Pinilla", "Melania Clemente Pizarro", "Pía Carmona Boix", "Régulo Giralt", "Elpidio Barón", "Claudia Emiliana Lluch Salvà"], "doc_tasa": [54.2, 53.4, 52.8, 52.0, 51.2, 51.1, 50.2, 50.2], "doc_nota": [3.08, 3.06, 3.02, 3.0, 3.03, 3.08, 3.03, 2.99], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [999, 1085, 1035, 1044, 1050, 1031, 1016, 1055]}}, "2025": {"todos": {"total": 50000, "aprobados": 24954, "tasa": 49.9, "nota": 2.99, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [49.7, 49.8, 49.8, 50.6, 50.1, 49.5], "mat_nota": [2.99, 3.0, 2.97, 3.01, 3.0, 2.99], "mat_asist": [85.0, 85.1, 84.8, 84.9, 85.1, 85.0], "grados": ["G6", "G7", "G8", "G9", "G10", "G11"], "grad_nota": [2.98, 3.01, 3.0, 2.99, 2.99, 2.98], "grad_tasa": [49.4, 50.3, 50.3, 50.4, 49.9, 49.0], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.99, 3.0, 3.0, 2.98], "per_tasa": [49.9, 50.0, 50.3, 49.4], "doc_nombres": ["Marisol Llorens-Peña", "Gracia del Ropero", "Prudencio Marco Milla", "Carmelita Herrero Olivé", "Rafaela Campos Aguirre", "Rodolfo Amador Maza", "Nadia Corral Villalonga", "Albert del Gracia"], "doc_tasa": [51.4, 51.2, 50.7, 50.7, 50.4, 50.4, 50.1, 50.0], "doc_nota": [3.05, 3.02, 3.02, 3.01, 3.01, 3.0, 3.02, 2.99], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [6168, 6406, 6307, 6165, 6288, 6142, 6246, 6278]}, "6": {"total": 8359, "aprobados": 4133, "tasa": 49.4, "nota": 2.98, "asist": 84.9, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [47.9, 50.3, 48.2, 50.7, 50.8, 48.9], "mat_nota": [2.96, 3.0, 2.92, 3.02, 3.03, 2.97], "mat_asist": [85.1, 85.1, 84.7, 84.8, 85.1, 84.8], "grados": ["G6"], "grad_nota": [2.98], "grad_tasa": [49.4], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.99, 2.98, 3.0, 2.97], "per_tasa": [49.9, 49.4, 49.9, 48.6], "doc_nombres": ["Nadia Corral Villalonga", "Etelvina Melero", "Prudencio Marco Milla", "Vasco Pou Campo", "Marisol Llorens-Peña", "Gracia del Ropero", "Carmelita Herrero Olivé", "Pepito de Pombo"], "doc_tasa": [53.5, 52.0, 51.7, 51.2, 51.1, 51.0, 51.0, 50.8], "doc_nota": [3.07, 3.04, 3.08, 2.96, 3.03, 3.03, 3.03, 3.01], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1061, 1058, 1075, 1032, 1061, 992, 1035, 1045]}, "7": {"total": 8528, "aprobados": 4291, "tasa": 50.3, "nota": 3.01, "asist": 84.9, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.1, 49.6, 50.5, 51.1, 50.5, 50.0], "mat_nota": [3.03, 3.0, 3.0, 3.04, 3.0, 3.0], "mat_asist": [84.9, 85.2, 84.5, 84.7, 85.1, 84.8], "grados": ["G7"], "grad_nota": [3.01], "grad_tasa": [50.3], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.01, 3.0, 3.03, 3.0], "per_tasa": [50.7, 51.0, 50.7, 48.9], "doc_nombres": ["Etelvina Melero", "Carmelita Herrero Olivé", "Marisol Llorens-Peña", "Jose Carlos Adelardo Hidalgo Riera", "Gracia del Ropero", "Nadia Corral Villalonga", "Nazaret Puga Nebot", "Fabio Andrade Hidalgo"], "doc_tasa": [54.5, 53.7, 53.0, 52.6, 51.7, 51.6, 51.6, 51.2], "doc_nota": [3.07, 3.09, 3.09, 3.01, 3.02, 3.12, 3.04, 2.97], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1011, 1079, 1068, 1079, 1081, 1018, 1070, 1122]}, "8": {"total": 8304, "aprobados": 4177, "tasa": 50.3, "nota": 3.0, "asist": 84.9, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.8, 50.2, 50.6, 49.4, 48.9, 51.9], "mat_nota": [2.99, 2.99, 2.99, 2.98, 2.99, 3.06], "mat_asist": [85.2, 84.9, 84.8, 85.3, 85.0, 84.6], "grados": ["G8"], "grad_nota": [3.0], "grad_tasa": [50.3], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.96, 3.02, 3.03, 2.99], "per_tasa": [48.6, 50.5, 52.2, 49.9], "doc_nombres": ["Rafaela Campos Aguirre", "Paca Muro", "Rodolfo Lerma Cáceres", "Pepito de Pombo", "Albert del Gracia", "Custodio Aragonés Galindo", "Marisol Llorens-Peña", "Nazaret Puga Nebot"], "doc_tasa": [53.8, 53.2, 52.6, 52.6, 52.2, 52.0, 51.7, 51.6], "doc_nota": [3.11, 3.05, 3.01, 3.04, 3.06, 3.02, 3.06, 2.99], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1023, 1049, 1044, 1011, 1045, 1047, 1060, 1025]}, "9": {"total": 8248, "aprobados": 4160, "tasa": 50.4, "nota": 2.99, "asist": 85.0, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [50.4, 49.3, 52.3, 51.5, 49.7, 49.4], "mat_nota": [2.98, 2.99, 3.02, 3.02, 2.97, 2.99], "mat_asist": [84.9, 85.0, 84.9, 84.7, 85.3, 85.3], "grados": ["G9"], "grad_nota": [2.99], "grad_tasa": [50.4], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [3.01, 2.95, 3.02, 2.99], "per_tasa": [51.5, 49.1, 51.0, 50.2], "doc_nombres": ["Rodolfo Amador Maza", "Rafaela Campos Aguirre", "Custodio Aragonés Galindo", "Nazaret Puga Nebot", "Gracia del Ropero", "Lara de Parejo", "Emigdio Aznar", "Nadia Corral Villalonga"], "doc_tasa": [54.0, 52.4, 52.3, 52.0, 51.9, 51.2, 51.1, 51.0], "doc_nota": [3.06, 3.05, 3.08, 3.02, 3.02, 3.08, 2.99, 3.03], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1007, 1057, 1006, 1018, 1079, 1017, 1057, 1007]}, "10": {"total": 8353, "aprobados": 4171, "tasa": 49.9, "nota": 2.99, "asist": 84.9, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [49.5, 50.9, 47.8, 51.8, 51.4, 48.1], "mat_nota": [2.98, 3.03, 2.95, 3.02, 3.02, 2.95], "mat_asist": [85.1, 85.4, 84.8, 84.8, 84.7, 84.8], "grados": ["G10"], "grad_nota": [2.99], "grad_tasa": [49.9], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.99, 3.04, 2.97, 2.97], "per_tasa": [50.1, 50.7, 49.1, 49.9], "doc_nombres": ["Marisol Llorens-Peña", "Rodolfo Amador Maza", "Rodolfo Lerma Cáceres", "Carmelita Herrero Olivé", "Albert del Gracia", "Gracia del Ropero", "Paca Muro", "Prudencio Marco Milla"], "doc_tasa": [54.2, 54.1, 53.7, 52.4, 52.2, 51.7, 51.4, 51.0], "doc_nota": [3.12, 3.03, 3.07, 3.04, 3.02, 3.04, 3.0, 3.03], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1034, 1087, 1050, 1011, 1052, 1034, 1025, 1060]}, "11": {"total": 8208, "aprobados": 4022, "tasa": 49.0, "nota": 2.98, "asist": 85.1, "materias": ["Ciencias", "Inglés", "Lengua", "Matemáticas", "Sociales", "Tecnología"], "mat_tasa": [49.8, 48.5, 49.2, 48.7, 49.3, 48.6], "mat_nota": [2.99, 2.97, 2.97, 2.97, 3.0, 2.97], "mat_asist": [85.0, 84.8, 85.3, 85.0, 85.2, 85.4], "grados": ["G11"], "grad_nota": [2.98], "grad_tasa": [49.0], "periodos": ["P1", "P2", "P3", "P4"], "per_nota": [2.96, 2.99, 2.98, 2.97], "per_tasa": [48.8, 49.2, 49.1, 49.0], "doc_nombres": ["Vasco Pou Campo", "Rafaela Campos Aguirre", "Lara de Parejo", "Prudencio Marco Milla", "Emigdio Aznar", "Rodolfo Amador Maza", "Jose Carlos Adelardo Hidalgo Riera", "Gracia del Ropero"], "doc_tasa": [52.9, 52.7, 52.0, 51.8, 51.6, 51.5, 49.9, 49.5], "doc_nota": [3.07, 3.01, 3.04, 3.04, 3.06, 3.07, 2.99, 2.98], "dist_labels": ["1.0-1.4", "1.5-1.9", "2.0-2.4", "2.5-2.9", "3.0-3.4", "3.5-3.9", "4.0-4.4", "4.5-5.0"], "dist_vals": [1032, 1076, 1064, 1014, 970, 1034, 999, 1019]}}};
+
+const COLORES = {
+  azul:'#1a56db', azulL:'rgba(26,86,219,.12)',
+  verde:'#057a55', verdeL:'rgba(5,122,85,.12)',
+  naranja:'#f59e0b', naranjaL:'rgba(245,158,11,.12)',
+  morado:'#6c2bd9', moradoL:'rgba(108,43,217,.12)',
+  rojo:'#dc2626'
+};
+
+let charts = {};
+
+function D() {
+  const a = document.getElementById('filtroAno').value;
+  const g = document.getElementById('filtroGrado').value;
+  return DATOS[a]?.[g] || DATOS['todos']['todos'];
+}
+
+function destroy() {
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+}
+
+function baseOpts(extra={}) {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: {} } },
+    ...extra
+  };
+}
+
+function actualizar() {
+  destroy();
+  const d = D();
+  const a = document.getElementById('filtroAno').value;
+  const g = document.getElementById('filtroGrado').value;
+  const lbl = a==='todos'?'Todos los años':a;
+  const lbl2 = g==='todos'?'Todos los grados':'Grado '+g+'°';
+  document.getElementById('estado-filtro').textContent = lbl + ' · ' + lbl2;
+
+  // KPIs
+  document.getElementById('kpi-total').textContent = d.total.toLocaleString('es-CO');
+  document.getElementById('kpi-total-sub').textContent = a==='todos'?'2024 + 2025':a;
+  document.getElementById('kpi-tasa').textContent = d.tasa.toFixed(1)+'%';
+  document.getElementById('kpi-aprobados').textContent = d.aprobados.toLocaleString('es-CO')+' aprobados';
+  document.getElementById('kpi-nota').textContent = d.nota.toFixed(2);
+  document.getElementById('kpi-asist').textContent = d.asist.toFixed(1)+'%';
+
+  // C1 — Aprobación por materia
+  charts.c1 = new Chart(document.getElementById('c-materia-tasa'), {
+    type:'bar',
+    data:{ labels: d.materias, datasets:[{ data: d.mat_tasa, backgroundColor: COLORES.azulL, borderColor: COLORES.azul, borderWidth: 2, borderRadius: 6, borderSkipped: false }] },
+    options: baseOpts({ scales:{
+      x:{ grid:{display:false}, ticks:{font:{size:11,family:'Inter'}} },
+      y:{ min:47, max:53, ticks:{ callback:v=>v+'%', font:{size:11} }, grid:{color:'#f1f5f9'} }
+    }, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ' '+ctx.raw+'%' } } } })
+  });
+
+  // C2 — Nota por grado
+  charts.c2 = new Chart(document.getElementById('c-grado-nota'), {
+    type:'bar',
+    data:{ labels: d.grados, datasets:[{ data: d.grad_nota, backgroundColor: COLORES.verdeL, borderColor: COLORES.verde, borderWidth: 2, borderRadius: 6, borderSkipped: false }] },
+    options: baseOpts({ scales:{
+      x:{ grid:{display:false}, ticks:{font:{size:11,family:'Inter'}} },
+      y:{ min:2.95, max:3.05, ticks:{ callback:v=>v.toFixed(2), font:{size:11} }, grid:{color:'#f1f5f9'} }
+    }, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ' '+ctx.raw.toFixed(2) } } } })
+  });
+
+  // C3 — Evolución trimestral
+  charts.c3 = new Chart(document.getElementById('c-periodo'), {
+    type:'line',
+    data:{ labels: d.periodos, datasets:[
+      { data: d.per_nota, borderColor: COLORES.azul, backgroundColor: COLORES.azulL, fill: true, tension: 0.3, pointBackgroundColor: COLORES.azul, pointRadius: 5, pointHoverRadius: 7, yAxisID:'y1' },
+      { data: d.per_tasa, borderColor: COLORES.naranja, backgroundColor: 'transparent', borderDash:[5,4], tension: 0.3, pointBackgroundColor: COLORES.naranja, pointStyle:'triangle', pointRadius: 6, pointHoverRadius: 8, yAxisID:'y2' }
+    ]},
+    options: baseOpts({ scales:{
+      x:{ grid:{display:false}, ticks:{font:{size:11}} },
+      y1:{ position:'left', min:2.95, max:3.05, ticks:{ callback:v=>v.toFixed(2), font:{size:11} }, grid:{color:'#f1f5f9'} },
+      y2:{ position:'right', min:48.5, max:51.5, ticks:{ callback:v=>v+'%', font:{size:11} }, grid:{drawOnChartArea:false} }
+    } })
+  });
+
+  // C4 — Dona
+  charts.c4 = new Chart(document.getElementById('c-dona'), {
+    type:'doughnut',
+    data:{ labels:['Aprobados','Reprobados'], datasets:[{ data:[d.aprobados, d.total-d.aprobados], backgroundColor:[COLORES.verde, COLORES.rojo], borderWidth:0, hoverOffset:6 }] },
+    options: baseOpts({ cutout:'62%', plugins:{ legend:{ display:true, position:'bottom', labels:{ padding:20, font:{size:12,family:'Inter'}, usePointStyle:true, pointStyle:'rectRounded' } } } })
+  });
+
+  // C5 — Distribución notas
+  const distColors = d.dist_vals.map((_,i) => i<3 ? 'rgba(220,38,38,.15)' : i===4||i===5 ? 'rgba(5,122,85,.15)' : 'rgba(108,43,217,.15)');
+  const distBorder = d.dist_vals.map((_,i) => i<3 ? '#dc2626' : i===4||i===5 ? '#057a55' : '#6c2bd9');
+  charts.c5 = new Chart(document.getElementById('c-dist'), {
+    type:'bar',
+    data:{ labels: d.dist_labels, datasets:[{ data: d.dist_vals, backgroundColor: distColors, borderColor: distBorder, borderWidth: 2, borderRadius: 5, borderSkipped: false }] },
+    options: baseOpts({ scales:{
+      x:{ grid:{display:false}, ticks:{font:{size:10}} },
+      y:{ ticks:{font:{size:10}}, grid:{color:'#f1f5f9'} }
+    }, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ' '+ctx.raw.toLocaleString('es-CO')+' estudiantes' } } } })
+  });
+
+  // C6 — Asistencia por materia
+  charts.c6 = new Chart(document.getElementById('c-asist'), {
+    type:'bar',
+    data:{ labels: d.materias, datasets:[{ data: d.mat_asist, backgroundColor: COLORES.moradoL, borderColor: COLORES.morado, borderWidth: 2, borderRadius: 6, borderSkipped: false }] },
+    options: baseOpts({ scales:{
+      x:{ grid:{display:false}, ticks:{font:{size:11}} },
+      y:{ min:84, max:86, ticks:{ callback:v=>v+'%', font:{size:11} }, grid:{color:'#f1f5f9'} }
+    }, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx => ' '+ctx.raw.toFixed(1)+'%' } } } })
+  });
+
+  // Tabla docentes
+  const tbody = document.querySelector('#tabla-docentes tbody');
+  tbody.innerHTML = '';
+  d.doc_nombres.forEach((nombre, i) => {
+    const rankClass = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    tbody.innerHTML += `<tr>
+      <td><span class="rank ${rankClass}">${i+1}</span></td>
+      <td style="font-weight:500">${nombre}</td>
+      <td><span class="pill pill-verde">${d.doc_tasa[i]}%</span></td>
+      <td><span class="pill pill-azul">${d.doc_nota[i].toFixed(2)}</span></td>
+    </tr>`;
+  });
+}
+
+actualizar();
+</script>
+</body>
+</html>
